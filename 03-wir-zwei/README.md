@@ -57,7 +57,7 @@ npx playwright install chromium
 npm test
 ```
 
-Zwölf Tests im Demo-Modus (iPhone-Größe): Stimmung bleibt gespeichert, Umarmung, Antwort deckt auf und ist fest, eigene Frage stellen, Eher-Wahl ist fest, Archiv, Foto aufnehmen/posten/tauschen, Kamera abbrechen, Zeile „Seit … zusammen“, Sicherheitsregeln (CSP), neue Stimmungen Krank und Neutral, Genesungsumarmung. Die Kamera ist in den Tests eine Testkamera von Chromium (grünes Bild).
+Siebzehn Tests im Demo-Modus (iPhone-Größe): Stimmung bleibt gespeichert, Umarmung, Antwort deckt auf und ist fest, eigene Frage stellen, Eher-Wahl ist fest, Archiv, Foto aufnehmen/posten/tauschen, Kamera abbrechen, Zeile „Seit … zusammen“, Sicherheitsregeln (CSP), neue Stimmungen Krank und Neutral, Genesungsumarmung. Die Kamera ist in den Tests eine Testkamera von Chromium (grünes Bild).
 
 ## Echt machen (einmalig)
 
@@ -96,6 +96,12 @@ Zwölf Tests im Demo-Modus (iPhone-Größe): Stimmung bleibt gespeichert, Umarmu
 
 - Herzchen auf einzelne Antworten
 - Eigene Eher-Fragen vorschlagen
+## iPhone Duo und breite Bildschirme
+
+Ab 600 Punkten Breite (iPhone Duo aufgeklappt, iPhone quer, iPad) wird die App zweispaltig: „Heute“ links Partnerin und eigene Stimmung, rechts Pflanze und „Für heute“; Fragen und Archiv als Kartenraster; beide Fotos des Tages nebeneinander; bei „Eher“ die zwei Möglichkeiten nebeneinander; Einstellungen als Fenster in der Mitte. Die Lücke zwischen den Spalten liegt beim Duo auf der Falz. Zugeklappt (≈ 466 Punkte) bleibt alles einspaltig wie bisher. Umgesetzt nur mit CSS (`@media (min-width: 600px)` in `app.css`, Hüllen `.spalten`, `.raster`, `.paar-raster` mit `display: contents` im Schmalformat), deshalb wechselt das Layout live beim Auf- und Zuklappen. Ab 820 Punkten sind die Stimmungen dreispaltig.
+
+**Leiste am rechten Rand:** Wie es Apple fürs Duo vorsieht, stehen Tabs und Zahnrad auf dem breiten, kurzen Außendisplay (zugeklappt) und aufgeklappt im Querformat senkrecht am rechten Rand, unter Kamera und Statusleiste. Aufgeklappt hochkant und auf normalen iPhones bleibt die Leiste unten. Erkannt am Seitenverhältnis (Media Query am Ende von `app.css`).
+
 <!-- AUTO:END -->
 
 ## Meine Notizen

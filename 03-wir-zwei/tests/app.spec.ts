@@ -144,3 +144,55 @@ test('Ist der Partner krank, gibt es die Genesungsumarmung statt der normalen', 
   await page.getByRole('button', { name: 'Genesungsumarmung schicken' }).click();
   await expect(page.getByRole('button', { name: 'Genesungsumarmung ist unterwegs' })).toBeDisabled();
 });
+
+// iPhone Duo: zugeklappt einspaltig, aufgeklappt zweispaltig (Größen aus Apples Pixelangaben, Faktor 3)
+test.describe('iPhone Duo', () => {
+  const nebeneinander = async (page, a, b) => {
+    const [ka, kb] = [await page.locator(a).first().boundingBox(), await page.locator(b).first().boundingBox()];
+    return Math.abs(ka!.y - kb!.y) < 2 && kb!.x > ka!.x + ka!.width;
+  };
+
+  test('zugeklappt: alles untereinander wie auf einem normalen iPhone', async ({ page }) => {
+    await page.setViewportSize({ width: 466, height: 678 });
+    await page.goto('/?demo');
+    expect(await nebeneinander(page, '.partner-karte', '.pflanze-karte')).toBe(false);
+  });
+
+  test('aufgeklappt: Heute und Foto zweispaltig, nichts steht seitlich über', async ({ page }) => {
+    await page.setViewportSize({ width: 626, height: 890 });
+    await page.goto('/?demo');
+    expect(await nebeneinander(page, '.partner-karte', '.pflanze-karte')).toBe(true);
+    await page.goto('/?demo#foto');
+    expect(await nebeneinander(page, '.foto-aufruf', '.foto-karte')).toBe(true);
+    const breite = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(breite).toBeLessThanOrEqual(0);
+  });
+
+  test('zugeklappt: Leiste senkrecht rechts unter der Kamera, Zahnrad darin öffnet die Einstellungen', async ({ page }) => {
+    await page.setViewportSize({ width: 466, height: 678 });
+    await page.goto('/?demo');
+    const leiste = (await page.locator('nav.tabs').boundingBox())!;
+    expect(leiste.width).toBeLessThan(120);
+    expect(leiste.x + leiste.width).toBeCloseTo(466, 0);
+    await expect(page.locator('.kopf .rund-knopf')).toBeHidden();
+    await page.locator('nav.tabs').getByRole('button', { name: 'Einstellungen' }).click();
+    await expect(page.getByRole('dialog', { name: 'Einstellungen' })).toBeVisible();
+  });
+
+  test('normales iPhone: Leiste bleibt unten', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto('/?demo');
+    const leiste = (await page.locator('nav.tabs').boundingBox())!;
+    expect(leiste.width).toBeGreaterThan(300);
+    await expect(page.locator('nav.tabs').getByRole('button', { name: 'Einstellungen' })).toBeHidden();
+  });
+
+  test('Auf- und Zuklappen wechselt das Layout sofort, ohne Neuladen', async ({ page }) => {
+    await page.setViewportSize({ width: 466, height: 678 });
+    await page.goto('/?demo');
+    await page.getByRole('button', { name: 'Platt' }).click();
+    await page.setViewportSize({ width: 626, height: 890 });
+    expect(await nebeneinander(page, '.partner-karte', '.pflanze-karte')).toBe(true);
+    await expect(page.getByRole('button', { name: 'Platt' })).toHaveAttribute('aria-pressed', 'true');
+  });
+});

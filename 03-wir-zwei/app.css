@@ -322,6 +322,7 @@ input { min-height: 48px; }
 }
 .tab[aria-current='page'] { color: var(--akzent-text); font-weight: 600; }
 .tab .punkt { position: absolute; top: 6px; left: calc(50% + 10px); width: 8px; height: 8px; }
+.tab-einstellungen { display: none; border: none; background: none; }
 
 /* ── Einstellungen */
 .schleier {
@@ -440,7 +441,7 @@ body.kamera-offen { overflow: hidden; }
 .kamera-x { justify-self: start; min-height: 44px; padding: 0 4px; border: none; background: none; color: #FFFFFF; font-size: 16px; }
 .kamera-titel { font-size: 17px; font-weight: 600; }
 .kamera-bild {
-  position: relative; width: 100%; max-width: 480px; margin: 0 auto; aspect-ratio: 3 / 4;
+  position: relative; width: min(100%, 480px, calc((100dvh - 240px) * 0.75)); margin: 0 auto; aspect-ratio: 3 / 4;
   border-radius: 22px; overflow: hidden; background: #1C1C1E;
 }
 .kamera-video, .kamera-bild .foto-gross { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -492,3 +493,99 @@ body.kamera-offen { overflow: hidden; }
 }
 .datum-feld input[type='date']::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .formular > * { min-width: 0; max-width: 100%; }
+
+/* ───────────────────────── Breite Bildschirme ─────────────────────────
+   iPhone Duo aufgeklappt (auch iPad und iPhone quer). Zugeklappt sind die Hüllen unsichtbar
+   (display: contents), die App sieht dort genauso aus wie vorher. Aufgeklappt werden daraus
+   Spalten; die Lücke dazwischen liegt beim Duo auf der Falz. Wechselt live beim Auf- und Zuklappen. */
+.spalten, .spalte, .raster, .paar-raster { display: contents; }
+
+@media (min-width: 600px) {
+  #app { max-width: 1040px; }
+  .inhalt { padding-left: 28px; padding-right: 28px; }
+
+  .spalten {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px; align-items: start;
+  }
+  .spalte { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  /* Fragen und Archiv: Karten in zwei Spalten */
+  .raster {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 32px; align-items: start;
+  }
+  .raster > .tag-kopf { grid-column: 1 / -1; margin: 10px 4px -6px; }
+
+  /* Foto des Tages: eure beiden Fotos nebeneinander */
+  .paar-raster {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px; align-items: start;
+  }
+
+  /* Was würdest du eher: die zwei Möglichkeiten nebeneinander, „oder“ senkrecht dazwischen */
+  .eher-karte {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 14px; align-items: stretch;
+  }
+  .eher-karte .option { min-height: 220px; height: 100%; }
+  .eher-karte .oder { flex-direction: column; }
+  .eher-karte .oder::before, .eher-karte .oder::after { width: 1px; height: auto; }
+
+  /* Anmelden und Paar einrichten: schmale Spalte in der Mitte */
+  .einstieg { max-width: 480px; margin: 0 auto; }
+
+  /* Einstellungen als Fenster in der Mitte statt Blatt von unten */
+  .schleier { align-items: center; padding: 24px; }
+  .blatt-unten {
+    max-width: 520px; border-radius: 22px;
+    max-height: min(760px, calc(100dvh - 48px));
+    padding-bottom: 24px;
+  }
+  .blatt-unten > .griff { display: none; }
+  .schleier.frisch .blatt-unten { animation: aufploppen 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+}
+
+/* Viel Platz (Duo quer, iPad): Stimmungen dreispaltig */
+@media (min-width: 820px) {
+  .stimmungen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ───────────────────────── Leiste am rechten Rand ─────────────────────────
+   Wie von Apple fürs iPhone Duo vorgesehen: Auf dem breiten, kurzen Außendisplay (zugeklappt) und
+   aufgeklappt im Querformat stehen Tabs und Werkzeuge senkrecht am rechten Rand, unter der Kamera
+   (von oben: Dynamic Island, Statusleiste, Werkzeuge, Tabs). Aufgeklappt hochkant bleibt die
+   Leiste unten. Erkannt am Seitenverhältnis: normale iPhones hochkant sind viel schmaler (≈ 0,46),
+   das Duo-Außendisplay ≈ 0,69; normale iPhones quer sind zu niedrig (< 560 Punkte). */
+@media (max-width: 599px) and (min-aspect-ratio: 3/5),
+       (min-aspect-ratio: 1/1) and (min-height: 560px) and (max-height: 700px) {
+  :root { --leiste-breite: 84px; }
+
+  .inhalt {
+    padding-right: calc(var(--leiste-breite) + env(safe-area-inset-right) + 16px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 32px);
+  }
+
+  .tabs {
+    left: auto; top: 0; right: 0; bottom: 0;
+    width: calc(var(--leiste-breite) + env(safe-area-inset-right));
+    border-top: none; border-left: 0.5px solid var(--linie);
+    /* oben Platz für Kamera, Dynamic Island und Statusleiste */
+    padding: calc(env(safe-area-inset-top) + 96px) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 12px) 0;
+  }
+  .tabs-innen {
+    max-width: none; height: 100%;
+    grid-template-columns: 1fr; align-content: start; gap: 4px;
+  }
+  .tab { min-height: 56px; }
+  .tab-einstellungen {
+    display: flex; color: var(--leise); margin-bottom: 14px;
+    border-bottom: 0.5px solid var(--linie); border-radius: 0;
+  }
+  .tab-kamera { justify-content: center; padding: 4px 0; }
+  .kamera-kreis { margin-top: 0; width: 54px; height: 54px; }
+  .tab-kamera .punkt { top: 2px; left: calc(50% + 16px); }
+
+  /* Das Zahnrad wohnt jetzt in der Leiste, oben auf „Heute“ braucht es keins */
+  .kopf .rund-knopf[data-aktion='einstellungen'] { display: none; }
+}

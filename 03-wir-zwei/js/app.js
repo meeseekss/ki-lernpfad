@@ -370,7 +370,10 @@ function tabLeiste(d) {
   const fotoTab = `<a class="tab tab-kamera" href="#foto" aria-label="Foto des Tages${punktFoto ? ', noch nicht gepostet' : ''}" ${z.tab === 'foto' ? 'aria-current="page"' : ''}>
       <span class="kamera-kreis">${S.kamera(26)}</span>${punktFoto ? '<span class="punkt"></span>' : ''}
     </a>`;
+  // Das Zahnrad in der Leiste ist nur sichtbar, wenn die Leiste als Spalte am rechten Rand steht
+  // (iPhone Duo zugeklappt bzw. aufgeklappt quer). Sonst sitzt es oben auf „Heute“.
   return `<nav class="tabs" aria-label="Hauptnavigation"><div class="tabs-innen">
+    <button class="tab tab-einstellungen" data-aktion="einstellungen" aria-label="Einstellungen">${S.zahnrad()}</button>
     ${tab('heute', 'Heute', (a) => S.herz(26, a), false)}
     ${tab('fragen', 'Fragen', (a) => S.frage(26, a ? 2.2 : 1.8), punktFragen)}
     ${fotoTab}
@@ -500,10 +503,14 @@ function ansichtHeute(d) {
 
   return `
     ${kopf('Heute', tagLang(heute()), `<button class="rund-knopf" data-aktion="einstellungen" aria-label="Einstellungen">${S.zahnrad()}</button>`, zusammenZeile(d))}
+    <div class="spalten">
+    <div class="spalte">
     ${pushKarte}
     ${partnerKarte}
     <div class="abschnitt-kopf"><h2>Wie fühlst du dich?</h2><span class="klein leise">Tippen zum Ändern</span></div>
     <div class="stimmungen">${stimmungen}</div>
+    </div>
+    <div class="spalte">
     ${pflanze(serie)}
     <div class="abschnitt-kopf"><h2>Für heute</h2></div>
     <div class="liste">
@@ -522,19 +529,21 @@ function ansichtHeute(d) {
         <span class="zeile-text"><span class="zeile-titel">Foto des Tages</span><span class="klein leise">${fotoUnter}</span></span>
         ${meinFoto ? '' : '<span class="punkt" aria-label="Neu"></span>'}${S.pfeil()}
       </a>
+    </div>
+    </div>
     </div>`;
 }
 
 // ───────────────────────── Tab: Fragen ─────────────────────────
 
 function ansichtFragen(d) {
-  return `${kopf('Fragen', tagLang(heute()))}${ansichtFragenHeute(d)}`;
+  return `${kopf('Fragen', tagLang(heute()))}<div class="raster">${ansichtFragenHeute(d)}</div>`;
 }
 
 // ───────────────────────── Tab: Archiv ─────────────────────────
 
 function ansichtArchivTab(d) {
-  return `${kopf('Archiv', 'Eure Fragen und Antworten')}${ansichtArchiv(d)}`;
+  return `${kopf('Archiv', 'Eure Fragen und Antworten')}<div class="raster">${ansichtArchiv(d)}</div>`;
 }
 
 // ───────────────────────── Tab: Foto des Tages ─────────────────────────
@@ -582,7 +591,7 @@ function ansichtFoto(d) {
 
   return `
     ${kopf('Foto des Tages', 'Verschwindet um Mitternacht')}
-    ${meins ? ihreKarte + meineKarte : meineKarte + ihreKarte}`;
+    <div class="paar-raster">${meins ? ihreKarte + meineKarte : meineKarte + ihreKarte}</div>`;
 }
 
 function ansichtFragenHeute(d) {
