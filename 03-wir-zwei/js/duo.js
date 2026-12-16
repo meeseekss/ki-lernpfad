@@ -1,36 +1,50 @@
-// iPhone Duo: läuft als normales Skript im <head>, noch bevor die App startet.
+// Duo-Modus fürs iPhone Duo: läuft als normales Skript im <head>, noch bevor die App startet.
+// Ein- und ausschalten in den Einstellungen (oder per Adresse ?duo=an / ?duo=aus).
 //
 // Auf dem Duo stellt iOS die Statusleiste (Uhrzeit, Akku) zugeklappt und aufgeklappt im Querformat
-// als eigene Spalte an den rechten Rand, direkt unter die Kamera. Mit dem Statusleisten-Stil
-// „default“ schiebt iOS eine Web-App komplett links neben diese Spalte: Die Spalte bleibt leer, und
-// die App kann dort nichts zeichnen. Nur mit „black-translucent“ reicht die App unter die Spalte,
-// und env(safe-area-inset-right) meldet ihre Breite. Dann setzen wir unsere Tabs genau dort hinein,
-// unter Uhrzeit und Akku – so wie Apple es für das Duo vorsieht.
+// als eigene Spalte an den rechten Rand, unter die Kamera. Im Duo-Modus stehen Zahnrad und Tabs
+// senkrecht am rechten Rand (data-leiste="rechts" an <html>), aufgeklappt hochkant bleibt die
+// Leiste unten.
 //
-// Wichtig: iOS liest den Stil nur beim „Zum Home-Bildschirm hinzufügen“. Nach einer Änderung muss
-// die App vom Home-Bildschirm entfernt und neu hinzugefügt werden.
-//
-// Nur auf dem Duo: Auf normalen iPhones würde „black-translucent“ die Statusleiste über den Kopf
-// der App legen. Das Duo meldet auf beiden Displays die Größe des Außendisplays (466 × 678 Punkte);
-// zur Sicherheit erkennen wir auch das Innendisplay (626 × 890). Kein anderes iPhone hat diese Maße.
+// Damit die Leiste IN der Statusspalte unter Uhrzeit und Akku sitzt (statt daneben), muss die App
+// unter die Spalte reichen. Das geht nur mit dem Statusleisten-Stil „black-translucent“, und den
+// liest iOS nur beim „Zum Home-Bildschirm hinzufügen“. Deshalb: Duo-Modus in Safari einschalten
+// (z. B. über ?duo=an), dann zum Home-Bildschirm hinzufügen. Meldet iOS die Spalte über
+// env(safe-area-inset-*), nimmt die Leiste genau deren Breite, sonst 84 Punkte.
 (function () {
-  var masse = [screen.width, screen.height].sort(function (x, y) { return x - y; }).join('x');
-  if (masse !== '466x678' && masse !== '626x890') return;
-
+  var SCHLUESSEL = 'wir-zwei-duo';
   var wurzel = document.documentElement;
-  wurzel.classList.add('duo');
 
-  var alt = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-  if (alt) alt.remove();
-  var meta = document.createElement('meta');
-  meta.name = 'apple-mobile-web-app-status-bar-style';
-  meta.content = 'black-translucent';
-  document.head.appendChild(meta);
+  function lesen() {
+    try { return localStorage.getItem(SCHLUESSEL) === 'an'; } catch (e) { return false; }
+  }
+  function speichern(an) {
+    try {
+      if (an) localStorage.setItem(SCHLUESSEL, 'an');
+      else localStorage.removeItem(SCHLUESSEL);
+    } catch (e) { /* privater Modus: gilt dann nur bis zum Neuladen */ }
+  }
 
-  // Liegt eine Statusspalte am Rand? Dann data-leiste="rechts" bzw. "links" an <html>.
-  // Ohne Spalte (Safari-Tab, alte Home-Bildschirm-Verknüpfung, aufgeklappt hochkant) bleibt die
-  // Leiste unten. Die Ränder kommen aus --rand-rechts/--rand-links (siehe app.css).
+  var wunsch = new URLSearchParams(location.search).get('duo');
+  if (wunsch === 'an' || wunsch === 'aus') speichern(wunsch === 'an');
+  var an = lesen();
+
+  function statusleiste(stil) {
+    var alt = document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]');
+    for (var i = 0; i < alt.length; i++) alt[i].remove();
+    var meta = document.createElement('meta');
+    meta.name = 'apple-mobile-web-app-status-bar-style';
+    meta.content = stil;
+    document.head.appendChild(meta);
+  }
+
+  // Wo kommt die Leiste hin? Ränder kommen aus --rand-rechts/--rand-links (siehe app.css).
   function messen() {
+    if (!an) {
+      wurzel.removeAttribute('data-leiste');
+      wurzel.style.removeProperty('--leiste-breite');
+      return;
+    }
     if (!document.body) return;
     var sonde = document.createElement('div');
     sonde.style.cssText =
@@ -42,11 +56,35 @@
     var links = parseFloat(stil.paddingLeft) || 0;
     sonde.remove();
 
-    var seite = rechts >= 40 ? 'rechts' : links >= 40 ? 'links' : '';
-    if (seite) wurzel.setAttribute('data-leiste', seite);
-    else wurzel.removeAttribute('data-leiste');
+    var seite = '';
+    var breite = 84;
+    if (rechts >= 40) { seite = 'rechts'; breite = rechts; }
+    else if (links >= 40) { seite = 'links'; breite = links; }
+    // Ohne gemeldete Spalte: zugeklappt (schmal) und quer trotzdem rechts, aufgeklappt hochkant unten.
+    else if (innerWidth < 600 || innerWidth > innerHeight) seite = 'rechts';
+
+    if (seite) {
+      wurzel.setAttribute('data-leiste', seite);
+      wurzel.style.setProperty('--leiste-breite', breite + 'px');
+    } else {
+      wurzel.removeAttribute('data-leiste');
+      wurzel.style.removeProperty('--leiste-breite');
+    }
   }
 
+  function anwenden() {
+    wurzel.classList.toggle('duo', an);
+    statusleiste(an ? 'black-translucent' : 'default');
+    messen();
+  }
+
+  // Für den Schalter in den Einstellungen (js/app.js)
+  window.duoModus = {
+    an: function () { return an; },
+    setzen: function (neu) { an = !!neu; speichern(an); anwenden(); },
+  };
+
+  if (an) anwenden();
   document.addEventListener('DOMContentLoaded', messen);
   window.addEventListener('resize', messen);
   window.addEventListener('orientationchange', function () { setTimeout(messen, 300); });

@@ -551,18 +551,20 @@ body.kamera-offen { overflow: hidden; }
   .stimmungen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-/* ───────────────────────── iPhone Duo: Leiste in der Statusspalte ─────────────────────────
-   Zugeklappt und aufgeklappt im Querformat zeigt iOS Uhrzeit und Akku als Spalte am rechten Rand,
-   unter der Kamera. js/duo.js sorgt dafür, dass die App unter diese Spalte reicht, misst sie und
-   setzt dann data-leiste="rechts" (oder "links") an <html>. Die Tabs stehen dann senkrecht in der
-   Spalte, unter Uhrzeit und Akku – wie bei Apples eigenen Apps. iOS schreibt die Statusleiste dort
-   immer weiß, deshalb ist die Spalte immer schwarz.
+/* ───────────────────────── iPhone Duo: Duo-Modus ─────────────────────────
+   Schalter in den Einstellungen (js/duo.js). Zugeklappt und aufgeklappt im Querformat zeigt iOS
+   Uhrzeit und Akku als Spalte am rechten Rand, unter der Kamera. Im Duo-Modus setzt js/duo.js dann
+   data-leiste="rechts" (oder "links") an <html> und --leiste-breite (Breite der Statusspalte,
+   sonst 84 Punkte). Die Tabs stehen senkrecht in einer schwarzen Spalte unter Uhrzeit und Akku –
+   wie bei Apples eigenen Apps. Mit „black-translucent“ schreibt iOS die Statusleiste immer weiß,
+   deshalb ist die Spalte immer schwarz.
    Die Ränder laufen über Variablen, damit die Tests eine Statusspalte vortäuschen können. */
 :root {
   --rand-oben: env(safe-area-inset-top, 0px);
   --rand-rechts: env(safe-area-inset-right, 0px);
   --rand-unten: env(safe-area-inset-bottom, 0px);
   --rand-links: env(safe-area-inset-left, 0px);
+  --leiste-breite: 84px;
   /* Unterkante von Kamera, Uhrzeit und Akku in der Spalte */
   --spalte-oben: 152px;
 }
@@ -575,7 +577,7 @@ html.duo body::before {
 
 html[data-leiste] .tabs {
   top: 0; bottom: 0; left: auto; right: 0;
-  width: var(--rand-rechts);
+  width: var(--leiste-breite);
   background: #000000; -webkit-backdrop-filter: none; backdrop-filter: none;
   border-top: none; border-left: 0.5px solid #38383A;
   padding: max(var(--spalte-oben), calc(var(--rand-oben) + 16px)) 0 calc(var(--rand-unten) + 12px);
@@ -586,7 +588,7 @@ html[data-leiste] .tabs {
   --akzent-text: #FF8FA6; --akzent-zart: #3A1E25;
 }
 html[data-leiste='links'] .tabs {
-  right: auto; left: 0; width: var(--rand-links);
+  right: auto; left: 0;
   border-left: none; border-right: 0.5px solid #38383A;
 }
 html[data-leiste] .tabs-innen {
@@ -604,13 +606,16 @@ html[data-leiste] .tab-kamera .punkt { top: 2px; left: calc(50% + 16px); }
 html[data-leiste] .kopf .rund-knopf[data-aktion='einstellungen'] { display: none; }
 
 /* Inhalt, Einstieg, Einstellungen und Kamera bleiben neben der Spalte */
-html[data-leiste='rechts'] .inhalt { padding-right: calc(var(--rand-rechts) + 20px); }
-html[data-leiste='links'] .inhalt { padding-left: calc(var(--rand-links) + 20px); }
 html[data-leiste] .inhalt { padding-bottom: calc(var(--rand-unten) + 32px); }
-html[data-leiste] .einstieg {
-  padding-right: calc(var(--rand-rechts) + 20px); padding-left: calc(var(--rand-links) + 20px);
-}
-html[data-leiste] .kamera {
-  padding-right: calc(var(--rand-rechts) + 16px); padding-left: calc(var(--rand-links) + 16px);
-}
-html[data-leiste] .schleier { padding-right: var(--rand-rechts); padding-left: var(--rand-links); }
+html[data-leiste='rechts'] .inhalt,
+html[data-leiste='rechts'] .einstieg { padding-right: calc(var(--leiste-breite) + 20px); }
+html[data-leiste='links'] .inhalt,
+html[data-leiste='links'] .einstieg { padding-left: calc(var(--leiste-breite) + 20px); }
+html[data-leiste='rechts'] .kamera { padding-right: calc(var(--leiste-breite) + 16px); }
+html[data-leiste='links'] .kamera { padding-left: calc(var(--leiste-breite) + 16px); }
+html[data-leiste='rechts'] .schleier { padding-right: var(--leiste-breite); }
+html[data-leiste='links'] .schleier { padding-left: var(--leiste-breite); }
+
+/* Schalter in den Einstellungen */
+.duo-karte .knopf { width: 100%; }
+.duo-karte code { word-break: break-all; }

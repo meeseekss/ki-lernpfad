@@ -786,6 +786,7 @@ function ansichtEinstellungen(d) {
         <button class="knopf zweit" ${aus()}>Speichern</button>
       </form>
       ${pushEinstellung(d)}
+      ${duoEinstellung()}
       ${quelle.demo
         ? `<div class="karte"><p class="klein leise">Im Demo-Modus spielt eine ausgedachte Partnerin mit. Trag in <code>js/konfig.js</code> deine Supabase-Daten ein, dann wird es echt.</p>
             <button class="knopf zweit" data-aktion="demo-zuruecksetzen">Demo zurücksetzen</button></div>`
@@ -811,6 +812,19 @@ function pushEinstellung(d) {
   </div>`;
 }
 
+// Duo-Modus (js/duo.js): Tabs senkrecht am rechten Rand, unter Kamera, Uhrzeit und Akku
+function duoEinstellung() {
+  if (!window.duoModus) return '';
+  const an = window.duoModus.an();
+  return `<div class="karte formular duo-karte">
+    <span class="karten-label">iPhone Duo ${an ? `<span class="status-gruen">${S.haken()} An</span>` : ''}</span>
+    <p class="klein leise">${an
+      ? `Zugeklappt und quer stehen die Tabs am rechten Rand unter der Kamera. Sitzen sie neben statt unter Uhrzeit und Akku: App vom Home-Bildschirm entfernen, in Safari <code>${esc(location.origin + location.pathname)}?duo=an</code> öffnen, zum Home-Bildschirm hinzufügen und hier den Duo-Modus wieder einschalten.`
+      : 'Für das iPhone Duo: Zugeklappt und quer stehen die Tabs senkrecht am rechten Rand unter der Kamera, wie bei Apples eigenen Apps.'}</p>
+    <button class="knopf ${an ? 'zweit' : 'haupt'}" data-aktion="${an ? 'duo-aus' : 'duo-an'}">${an ? 'Duo-Modus ausschalten' : 'Duo-Modus einschalten'}</button>
+  </div>`;
+}
+
 // Blatt schließen und dort angefangene Eingaben vergessen
 function blattZu() {
   z.einstellungen = false;
@@ -823,6 +837,9 @@ function blattZu() {
 const aktionen = {
   // Komplett neu laden: Nur so vergisst Safari fehlgeschlagene Ladeversuche.
   'neu-starten'() { location.reload(); },
+
+  'duo-an'() { window.duoModus?.setzen(true); render(); },
+  'duo-aus'() { window.duoModus?.setzen(false); render(); },
 
   async stimmung(wert) {
     z.daten.ich.stimmung = wert; // sofort anzeigen, dann speichern
