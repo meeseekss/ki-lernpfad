@@ -2,7 +2,7 @@
 // Strategie „erst Netz, dann Zwischenspeicher“: Neue Versionen kommen sofort an,
 // offline wird die zuletzt geladene Version gezeigt.
 
-const SPEICHER = 'wir-zwei-v6';
+const SPEICHER = 'wir-zwei-v7';
 const GRUNDGERUEST = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const GRUNDGERUEST = [
   './js/daten-demo.js',
   './js/daten-supabase.js',
   './js/kamera.js',
+  './js/duo.js',
   './js/vendor/supabase-2.45.4.js',
   './icons/icon.svg',
   './icons/icon-192.png',

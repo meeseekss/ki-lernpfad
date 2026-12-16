@@ -28,6 +28,7 @@ js/konfig.js            Supabase-Zugang (leer = Demo-Modus)
 js/daten-demo.js        Demo: alles im Browser, ausgedachte Partnerin „Sie“
 js/daten-supabase.js    Echt: Supabase mit Echtzeit
 js/kamera.js            Kamera-Ablauf fürs Foto des Tages (Rück- dann Frontkamera)
+js/duo.js               iPhone Duo: Statusleiste umstellen, Statusspalte erkennen
 sw.js, manifest.webmanifest, icons/   Homescreen-App und Offline-Start
 supabase/schema.sql     Tabellen und Zugriffsregeln
 supabase/functions/push/index.ts   Edge Function: schickt die Push-Mitteilung an den Partner
@@ -57,7 +58,7 @@ npx playwright install chromium
 npm test
 ```
 
-Siebzehn Tests im Demo-Modus (iPhone-Größe): Stimmung bleibt gespeichert, Umarmung, Antwort deckt auf und ist fest, eigene Frage stellen, Eher-Wahl ist fest, Archiv, Foto aufnehmen/posten/tauschen, Kamera abbrechen, Zeile „Seit … zusammen“, Sicherheitsregeln (CSP), neue Stimmungen Krank und Neutral, Genesungsumarmung. Die Kamera ist in den Tests eine Testkamera von Chromium (grünes Bild).
+Neunzehn Tests im Demo-Modus (iPhone-Größe): Stimmung bleibt gespeichert, Umarmung, Antwort deckt auf und ist fest, eigene Frage stellen, Eher-Wahl ist fest, Archiv, Foto aufnehmen/posten/tauschen, Kamera abbrechen, Zeile „Seit … zusammen“, Sicherheitsregeln (CSP), neue Stimmungen Krank und Neutral, Genesungsumarmung, iPhone Duo (Statusleisten-Stil, Leiste in der Statusspalte zugeklappt und quer, ohne Spalte unten, aufgeklappt zweispaltig mit schwarzem Band, Auf- und Zuklappen) und normales iPhone. Die Statusspalte täuschen die Tests über die Variablen `--rand-oben`/`--rand-rechts` vor. Die Kamera ist in den Tests eine Testkamera von Chromium (grünes Bild).
 
 ## Echt machen (einmalig)
 
@@ -100,7 +101,7 @@ Siebzehn Tests im Demo-Modus (iPhone-Größe): Stimmung bleibt gespeichert, Umar
 
 Ab 600 Punkten Breite (iPhone Duo aufgeklappt, iPhone quer, iPad) wird die App zweispaltig: „Heute“ links Partnerin und eigene Stimmung, rechts Pflanze und „Für heute“; Fragen und Archiv als Kartenraster; beide Fotos des Tages nebeneinander; bei „Eher“ die zwei Möglichkeiten nebeneinander; Einstellungen als Fenster in der Mitte. Die Lücke zwischen den Spalten liegt beim Duo auf der Falz. Zugeklappt (≈ 466 Punkte) bleibt alles einspaltig wie bisher. Umgesetzt nur mit CSS (`@media (min-width: 600px)` in `app.css`, Hüllen `.spalten`, `.raster`, `.paar-raster` mit `display: contents` im Schmalformat), deshalb wechselt das Layout live beim Auf- und Zuklappen. Ab 820 Punkten sind die Stimmungen dreispaltig.
 
-**Leiste am rechten Rand:** Wie es Apple fürs Duo vorsieht, stehen Tabs und Zahnrad auf dem breiten, kurzen Außendisplay (zugeklappt) und aufgeklappt im Querformat senkrecht am rechten Rand, unter Kamera und Statusleiste. Aufgeklappt hochkant und auf normalen iPhones bleibt die Leiste unten. Erkannt am Seitenverhältnis (Media Query am Ende von `app.css`).
+**Leiste in der Statusspalte:** Zugeklappt und aufgeklappt im Querformat zeigt iOS Uhrzeit und Akku auf dem Duo als Spalte am rechten Rand, unter der Kamera. Mit dem normalen Statusleisten-Stil schiebt iOS eine Web-App links neben diese Spalte, die Spalte bleibt leer. Deshalb stellt `js/duo.js` (läuft im `<head>` vor der App) nur auf dem Duo (Bildschirm 466 × 678 bzw. 626 × 890 Punkte) auf `black-translucent` um: Dann reicht die App unter die Spalte, und `env(safe-area-inset-right)` meldet ihre Breite. `duo.js` misst das und setzt `data-leiste="rechts"` (oder `"links"`) an `<html>`; dann stehen Zahnrad und Tabs senkrecht in der schwarzen Spalte unter Uhrzeit und Akku (ab 152 Punkten von oben), der Inhalt bleibt links daneben. Ohne Spalte (Safari-Tab, alte Verknüpfung, aufgeklappt hochkant, normale iPhones) bleibt die Leiste unten. Aufgeklappt hochkant liegt die Statusleiste oben; weil iOS sie mit `black-translucent` immer weiß schreibt, liegt dahinter ein schwarzes Band. Normale iPhones behalten `default`. **Wichtig:** iOS liest den Stil nur beim Hinzufügen zum Home-Bildschirm – nach dem Update die App einmal vom Home-Bildschirm entfernen und neu hinzufügen.
 
 <!-- AUTO:END -->
 

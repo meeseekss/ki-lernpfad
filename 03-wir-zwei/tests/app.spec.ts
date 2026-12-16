@@ -147,44 +147,83 @@ test('Ist der Partner krank, gibt es die Genesungsumarmung statt der normalen', 
 
 // iPhone Duo: zugeklappt einspaltig, aufgeklappt zweispaltig (Größen aus Apples Pixelangaben, Faktor 3)
 test.describe('iPhone Duo', () => {
+  // Das Duo meldet auf beiden Displays dieselbe Bildschirmgröße.
+  test.use({ screen: { width: 466, height: 678 } });
+
   const nebeneinander = async (page, a, b) => {
     const [ka, kb] = [await page.locator(a).first().boundingBox(), await page.locator(b).first().boundingBox()];
     return Math.abs(ka!.y - kb!.y) < 2 && kb!.x > ka!.x + ka!.width;
   };
+  // Täuscht die Ränder vor, die iOS mit „black-translucent“ meldet (im Browser sonst immer 0).
+  const raender = async (page, r: { oben?: number; rechts?: number }) => {
+    await page.addStyleTag({ content: `:root { --rand-oben: ${r.oben ?? 0}px !important; --rand-rechts: ${r.rechts ?? 0}px !important; }` });
+    await page.evaluate(() => dispatchEvent(new Event('resize')));
+  };
 
-  test('zugeklappt: alles untereinander wie auf einem normalen iPhone', async ({ page }) => {
+  test('Statusleiste: auf dem Duo black-translucent, damit die App unter die Statusspalte reicht', async ({ page }) => {
     await page.setViewportSize({ width: 466, height: 678 });
     await page.goto('/?demo');
+    const stil = await page.locator('meta[name="apple-mobile-web-app-status-bar-style"]').getAttribute('content');
+    expect(stil).toBe('black-translucent');
+    await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveCount(1);
+  });
+
+  test('zugeklappt mit Statusspalte: Tabs senkrecht in der Spalte unter der Uhr, Zahnrad öffnet die Einstellungen', async ({ page }) => {
+    await page.setViewportSize({ width: 466, height: 678 });
+    await page.goto('/?demo');
+    await raender(page, { rechts: 84 });
+    const leiste = (await page.locator('nav.tabs').boundingBox())!;
+    expect(leiste.width).toBeCloseTo(84, 0);
+    expect(leiste.x + leiste.width).toBeCloseTo(466, 0);
+    const zahnrad = (await page.locator('nav.tabs .tab-einstellungen').boundingBox())!;
+    expect(zahnrad.y).toBeGreaterThanOrEqual(152);
+    const letzter = (await page.locator('nav.tabs .tab').last().boundingBox())!;
+    expect(letzter.y + letzter.height).toBeLessThanOrEqual(678);
+    // Inhalt bleibt links neben der Spalte
+    const karte = (await page.locator('.partner-karte').boundingBox())!;
+    expect(karte.x + karte.width).toBeLessThanOrEqual(466 - 84);
+    await expect(page.locator('.kopf .rund-knopf')).toBeHidden();
+    await page.locator('nav.tabs').getByRole('button', { name: 'Einstellungen' }).click();
+    await expect(page.getByRole('dialog', { name: 'Einstellungen' })).toBeVisible();
+  });
+
+  test('ohne Statusspalte (Safari-Tab oder alte Verknüpfung): Leiste bleibt unten', async ({ page }) => {
+    await page.setViewportSize({ width: 382, height: 678 });
+    await page.goto('/?demo');
+    const leiste = (await page.locator('nav.tabs').boundingBox())!;
+    expect(leiste.width).toBeGreaterThan(300);
     expect(await nebeneinander(page, '.partner-karte', '.pflanze-karte')).toBe(false);
   });
 
-  test('aufgeklappt: Heute und Foto zweispaltig, nichts steht seitlich über', async ({ page }) => {
+  test('aufgeklappt hochkant: zweispaltig, Leiste unten, schwarzes Band unter der Statusleiste', async ({ page }) => {
     await page.setViewportSize({ width: 626, height: 890 });
     await page.goto('/?demo');
+    await raender(page, { oben: 82 });
     expect(await nebeneinander(page, '.partner-karte', '.pflanze-karte')).toBe(true);
+    const leiste = (await page.locator('nav.tabs').boundingBox())!;
+    expect(leiste.width).toBeGreaterThan(500);
+    const band = await page.evaluate(() => {
+      const s = getComputedStyle(document.body, '::before');
+      return { hoehe: s.height, farbe: s.backgroundColor };
+    });
+    expect(band).toEqual({ hoehe: '82px', farbe: 'rgb(0, 0, 0)' });
     await page.goto('/?demo#foto');
     expect(await nebeneinander(page, '.foto-aufruf', '.foto-karte')).toBe(true);
     const breite = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(breite).toBeLessThanOrEqual(0);
   });
 
-  test('zugeklappt: Leiste senkrecht rechts unter der Kamera, Zahnrad darin öffnet die Einstellungen', async ({ page }) => {
-    await page.setViewportSize({ width: 466, height: 678 });
+  test('aufgeklappt quer mit Statusspalte: zweispaltig, Tabs in der Spalte, nichts steht über', async ({ page }) => {
+    await page.setViewportSize({ width: 890, height: 626 });
     await page.goto('/?demo');
+    await raender(page, { rechts: 84 });
+    expect(await nebeneinander(page, '.partner-karte', '.pflanze-karte')).toBe(true);
     const leiste = (await page.locator('nav.tabs').boundingBox())!;
-    expect(leiste.width).toBeLessThan(120);
-    expect(leiste.x + leiste.width).toBeCloseTo(466, 0);
-    await expect(page.locator('.kopf .rund-knopf')).toBeHidden();
-    await page.locator('nav.tabs').getByRole('button', { name: 'Einstellungen' }).click();
-    await expect(page.getByRole('dialog', { name: 'Einstellungen' })).toBeVisible();
-  });
-
-  test('normales iPhone: Leiste bleibt unten', async ({ page }) => {
-    await page.setViewportSize({ width: 393, height: 852 });
-    await page.goto('/?demo');
-    const leiste = (await page.locator('nav.tabs').boundingBox())!;
-    expect(leiste.width).toBeGreaterThan(300);
-    await expect(page.locator('nav.tabs').getByRole('button', { name: 'Einstellungen' })).toBeHidden();
+    expect(leiste.width).toBeCloseTo(84, 0);
+    const pflanze = (await page.locator('.pflanze-karte').boundingBox())!;
+    expect(pflanze.x + pflanze.width).toBeLessThanOrEqual(890 - 84);
+    const breite = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(breite).toBeLessThanOrEqual(0);
   });
 
   test('Auf- und Zuklappen wechselt das Layout sofort, ohne Neuladen', async ({ page }) => {
@@ -194,5 +233,21 @@ test.describe('iPhone Duo', () => {
     await page.setViewportSize({ width: 626, height: 890 });
     expect(await nebeneinander(page, '.partner-karte', '.pflanze-karte')).toBe(true);
     await expect(page.getByRole('button', { name: 'Platt' })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+test.describe('normales iPhone', () => {
+  test('Statusleiste bleibt „default“, Leiste bleibt unten, auch quer', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto('/?demo');
+    const stil = await page.locator('meta[name="apple-mobile-web-app-status-bar-style"]').getAttribute('content');
+    expect(stil).toBe('default');
+    const leiste = (await page.locator('nav.tabs').boundingBox())!;
+    expect(leiste.width).toBeGreaterThan(300);
+    await expect(page.locator('nav.tabs').getByRole('button', { name: 'Einstellungen' })).toBeHidden();
+    await page.setViewportSize({ width: 852, height: 393 });
+    await page.addStyleTag({ content: ':root { --rand-rechts: 59px !important; }' });
+    await page.evaluate(() => dispatchEvent(new Event('resize')));
+    expect(await page.locator('html').getAttribute('data-leiste')).toBeNull();
   });
 });

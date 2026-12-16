@@ -85,7 +85,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 .inhalt {
-  padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 110px);
+  padding: calc(var(--rand-oben) + 20px) 20px calc(env(safe-area-inset-bottom) + 110px);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -551,41 +551,66 @@ body.kamera-offen { overflow: hidden; }
   .stimmungen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-/* ───────────────────────── Leiste am rechten Rand ─────────────────────────
-   Wie von Apple fürs iPhone Duo vorgesehen: Auf dem breiten, kurzen Außendisplay (zugeklappt) und
-   aufgeklappt im Querformat stehen Tabs und Werkzeuge senkrecht am rechten Rand, unter der Kamera
-   (von oben: Dynamic Island, Statusleiste, Werkzeuge, Tabs). Aufgeklappt hochkant bleibt die
-   Leiste unten. Erkannt am Seitenverhältnis: normale iPhones hochkant sind viel schmaler (≈ 0,46),
-   das Duo-Außendisplay ≈ 0,69; normale iPhones quer sind zu niedrig (< 560 Punkte). */
-@media (max-width: 599px) and (min-aspect-ratio: 3/5),
-       (min-aspect-ratio: 1/1) and (min-height: 560px) and (max-height: 700px) {
-  :root { --leiste-breite: 84px; }
-
-  .inhalt {
-    padding-right: calc(var(--leiste-breite) + env(safe-area-inset-right) + 16px);
-    padding-bottom: calc(env(safe-area-inset-bottom) + 32px);
-  }
-
-  .tabs {
-    left: auto; top: 0; right: 0; bottom: 0;
-    width: calc(var(--leiste-breite) + env(safe-area-inset-right));
-    border-top: none; border-left: 0.5px solid var(--linie);
-    /* oben Platz für Kamera, Dynamic Island und Statusleiste */
-    padding: calc(env(safe-area-inset-top) + 96px) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 12px) 0;
-  }
-  .tabs-innen {
-    max-width: none; height: 100%;
-    grid-template-columns: 1fr; align-content: start; gap: 4px;
-  }
-  .tab { min-height: 56px; }
-  .tab-einstellungen {
-    display: flex; color: var(--leise); margin-bottom: 14px;
-    border-bottom: 0.5px solid var(--linie); border-radius: 0;
-  }
-  .tab-kamera { justify-content: center; padding: 4px 0; }
-  .kamera-kreis { margin-top: 0; width: 54px; height: 54px; }
-  .tab-kamera .punkt { top: 2px; left: calc(50% + 16px); }
-
-  /* Das Zahnrad wohnt jetzt in der Leiste, oben auf „Heute“ braucht es keins */
-  .kopf .rund-knopf[data-aktion='einstellungen'] { display: none; }
+/* ───────────────────────── iPhone Duo: Leiste in der Statusspalte ─────────────────────────
+   Zugeklappt und aufgeklappt im Querformat zeigt iOS Uhrzeit und Akku als Spalte am rechten Rand,
+   unter der Kamera. js/duo.js sorgt dafür, dass die App unter diese Spalte reicht, misst sie und
+   setzt dann data-leiste="rechts" (oder "links") an <html>. Die Tabs stehen dann senkrecht in der
+   Spalte, unter Uhrzeit und Akku – wie bei Apples eigenen Apps. iOS schreibt die Statusleiste dort
+   immer weiß, deshalb ist die Spalte immer schwarz.
+   Die Ränder laufen über Variablen, damit die Tests eine Statusspalte vortäuschen können. */
+:root {
+  --rand-oben: env(safe-area-inset-top, 0px);
+  --rand-rechts: env(safe-area-inset-right, 0px);
+  --rand-unten: env(safe-area-inset-bottom, 0px);
+  --rand-links: env(safe-area-inset-left, 0px);
+  /* Unterkante von Kamera, Uhrzeit und Akku in der Spalte */
+  --spalte-oben: 152px;
 }
+
+/* Aufgeklappt hochkant liegt die Statusleiste oben (weiße Schrift) – darunter ein schwarzes Band. */
+html.duo body::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 45;
+  height: var(--rand-oben); background: #000000; pointer-events: none;
+}
+
+html[data-leiste] .tabs {
+  top: 0; bottom: 0; left: auto; right: 0;
+  width: var(--rand-rechts);
+  background: #000000; -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-top: none; border-left: 0.5px solid #38383A;
+  padding: max(var(--spalte-oben), calc(var(--rand-oben) + 16px)) 0 calc(var(--rand-unten) + 12px);
+  overflow-y: auto;
+  /* Die Spalte ist immer dunkel, also immer die dunklen Farben */
+  color-scheme: dark;
+  --grund: #000000; --leise: #98989F; --linie: #38383A;
+  --akzent-text: #FF8FA6; --akzent-zart: #3A1E25;
+}
+html[data-leiste='links'] .tabs {
+  right: auto; left: 0; width: var(--rand-links);
+  border-left: none; border-right: 0.5px solid #38383A;
+}
+html[data-leiste] .tabs-innen {
+  max-width: none; grid-template-columns: 1fr; align-content: start; gap: 2px;
+}
+html[data-leiste] .tab { min-height: 54px; }
+html[data-leiste] .tab-einstellungen {
+  display: flex; color: var(--leise); margin-bottom: 10px;
+  border-bottom: 0.5px solid var(--linie); border-radius: 0;
+}
+html[data-leiste] .tab-kamera { justify-content: center; padding: 4px 0; }
+html[data-leiste] .kamera-kreis { margin-top: 0; width: 52px; height: 52px; }
+html[data-leiste] .tab-kamera .punkt { top: 2px; left: calc(50% + 16px); }
+/* Das Zahnrad wohnt jetzt in der Spalte, oben auf „Heute“ braucht es keins */
+html[data-leiste] .kopf .rund-knopf[data-aktion='einstellungen'] { display: none; }
+
+/* Inhalt, Einstieg, Einstellungen und Kamera bleiben neben der Spalte */
+html[data-leiste='rechts'] .inhalt { padding-right: calc(var(--rand-rechts) + 20px); }
+html[data-leiste='links'] .inhalt { padding-left: calc(var(--rand-links) + 20px); }
+html[data-leiste] .inhalt { padding-bottom: calc(var(--rand-unten) + 32px); }
+html[data-leiste] .einstieg {
+  padding-right: calc(var(--rand-rechts) + 20px); padding-left: calc(var(--rand-links) + 20px);
+}
+html[data-leiste] .kamera {
+  padding-right: calc(var(--rand-rechts) + 16px); padding-left: calc(var(--rand-links) + 16px);
+}
+html[data-leiste] .schleier { padding-right: var(--rand-rechts); padding-left: var(--rand-links); }
