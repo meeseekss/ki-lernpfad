@@ -176,8 +176,6 @@ test.describe('iPhone Duo', () => {
     let leiste = (await page.locator('nav.tabs').boundingBox())!;
     expect(leiste.width).toBeCloseTo(84, 0);
     expect(leiste.x + leiste.width).toBeCloseTo(466, 0);
-    // Ohne gemeldete Statusspalte schreibt iOS selbst – dann keine Kappe
-    expect(await page.locator('html').getAttribute('data-unter-statusspalte')).toBeNull();
     await page.reload();
     leiste = (await page.locator('nav.tabs').boundingBox())!;
     expect(leiste.width).toBeCloseTo(84, 0);
@@ -203,13 +201,9 @@ test.describe('iPhone Duo', () => {
     const leiste = (await page.locator('nav.tabs').boundingBox())!;
     expect(leiste.width).toBeCloseTo(90, 0);
     expect(leiste.x + leiste.width).toBeCloseTo(466, 0);
-    // Leiste in den App-Farben, schwarze Kappe nur hinter Uhrzeit und Akku
-    const farben = await page.evaluate(() => ({
-      leiste: getComputedStyle(document.querySelector('nav.tabs')!).backgroundColor,
-      kappe: getComputedStyle(document.querySelector('nav.tabs')!, '::before').backgroundColor,
-    }));
-    expect(farben.leiste).not.toBe('rgb(0, 0, 0)');
-    expect(farben.kappe).toBe('rgb(0, 0, 0)');
+    // Leiste in den App-Farben, nichts Schwarzes
+    const farbe = await page.evaluate(() => getComputedStyle(document.querySelector('nav.tabs')!).backgroundColor);
+    expect(farbe).not.toBe('rgb(0, 0, 0)');
   });
 
   test('Duo-Modus aufgeklappt hochkant: zweispaltig, Leiste unten, schwarzes Band unter der Statusleiste', async ({ page }) => {

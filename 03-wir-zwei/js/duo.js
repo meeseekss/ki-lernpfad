@@ -43,7 +43,6 @@
   function messen() {
     if (!an) {
       wurzel.removeAttribute('data-leiste');
-      wurzel.removeAttribute('data-unter-statusspalte');
       wurzel.style.removeProperty('--leiste-breite');
       return;
     }
@@ -60,15 +59,11 @@
 
     var seite = '';
     var breite = 84;
-    var unterSpalte = rechts >= 40 || links >= 40;
     if (rechts >= 40) { seite = 'rechts'; breite = rechts; }
     else if (links >= 40) { seite = 'links'; breite = links; }
     // Ohne gemeldete Spalte: zugeklappt (schmal) und quer trotzdem rechts, aufgeklappt hochkant unten.
     else if (innerWidth < 600 || innerWidth > innerHeight) seite = 'rechts';
 
-    // Liegt die App unter der Statusspalte, schreibt iOS dort weiß – app.css legt eine Kappe dahinter.
-    if (unterSpalte) wurzel.setAttribute('data-unter-statusspalte', '');
-    else wurzel.removeAttribute('data-unter-statusspalte');
     if (seite) {
       wurzel.setAttribute('data-leiste', seite);
       wurzel.style.setProperty('--leiste-breite', breite + 'px');
