@@ -18,9 +18,12 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="app.css">
-  <!-- Muss vor der App laufen: stellt auf dem iPhone Duo die Statusleiste um (siehe Datei) -->
-  <script src="js/duo.js"></script>
+  <!-- Duo-Modus (siehe Datei). „defer“: blockiert das Laden nicht und läuft trotzdem vor der App. -->
+  <script src="js/duo.js" defer></script>
   <script type="module" src="js/app.js"></script>
+  <!-- Supabase gleich mitladen, statt erst nachdem app.js da ist (spart zwei Wartezeiten beim Öffnen) -->
+  <link rel="modulepreload" href="js/daten-supabase.js">
+  <link rel="modulepreload" href="js/vendor/supabase-2.45.4.js">
 </head>
 <body>
   <div id="app"></div>

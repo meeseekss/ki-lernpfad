@@ -1,4 +1,5 @@
-// Duo-Modus fürs iPhone Duo: läuft als normales Skript im <head>, noch bevor die App startet.
+// Duo-Modus fürs iPhone Duo: klassisches Skript mit „defer“ im <head>. Es blockiert das Laden nicht
+// und läuft trotzdem noch vor der App (Skripte mit defer und Module laufen in ihrer Reihenfolge).
 // Ein- und ausschalten in den Einstellungen (oder per Adresse ?duo=an / ?duo=aus).
 //
 // Auf dem Duo stellt iOS die Statusleiste (Uhrzeit, Akku) zugeklappt und aufgeklappt im Querformat
@@ -42,6 +43,7 @@
   function messen() {
     if (!an) {
       wurzel.removeAttribute('data-leiste');
+      wurzel.removeAttribute('data-unter-statusspalte');
       wurzel.style.removeProperty('--leiste-breite');
       return;
     }
@@ -58,11 +60,15 @@
 
     var seite = '';
     var breite = 84;
+    var unterSpalte = rechts >= 40 || links >= 40;
     if (rechts >= 40) { seite = 'rechts'; breite = rechts; }
     else if (links >= 40) { seite = 'links'; breite = links; }
     // Ohne gemeldete Spalte: zugeklappt (schmal) und quer trotzdem rechts, aufgeklappt hochkant unten.
     else if (innerWidth < 600 || innerWidth > innerHeight) seite = 'rechts';
 
+    // Liegt die App unter der Statusspalte, schreibt iOS dort weiß – app.css legt eine Kappe dahinter.
+    if (unterSpalte) wurzel.setAttribute('data-unter-statusspalte', '');
+    else wurzel.removeAttribute('data-unter-statusspalte');
     if (seite) {
       wurzel.setAttribute('data-leiste', seite);
       wurzel.style.setProperty('--leiste-breite', breite + 'px');

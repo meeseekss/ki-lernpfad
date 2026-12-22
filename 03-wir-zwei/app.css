@@ -555,9 +555,10 @@ body.kamera-offen { overflow: hidden; }
    Schalter in den Einstellungen (js/duo.js). Zugeklappt und aufgeklappt im Querformat zeigt iOS
    Uhrzeit und Akku als Spalte am rechten Rand, unter der Kamera. Im Duo-Modus setzt js/duo.js dann
    data-leiste="rechts" (oder "links") an <html> und --leiste-breite (Breite der Statusspalte,
-   sonst 84 Punkte). Die Tabs stehen senkrecht in einer schwarzen Spalte unter Uhrzeit und Akku –
-   wie bei Apples eigenen Apps. Mit „black-translucent“ schreibt iOS die Statusleiste immer weiß,
-   deshalb ist die Spalte immer schwarz.
+   sonst 84 Punkte). Die Tabs stehen senkrecht am Rand unter Uhrzeit und Akku, in denselben Farben
+   wie die normale Tab-Leiste unten.
+   Reicht die App unter die Statusspalte (data-unter-statusspalte), schreibt iOS Uhrzeit und Akku
+   immer weiß. Dann liegt dahinter eine schwarze Kappe (nur im hellen Design nötig).
    Die Ränder laufen über Variablen, damit die Tests eine Statusspalte vortäuschen können. */
 :root {
   --rand-oben: env(safe-area-inset-top, 0px);
@@ -578,18 +579,22 @@ html.duo body::before {
 html[data-leiste] .tabs {
   top: 0; bottom: 0; left: auto; right: 0;
   width: var(--leiste-breite);
-  background: #000000; -webkit-backdrop-filter: none; backdrop-filter: none;
-  border-top: none; border-left: 0.5px solid #38383A;
+  border-top: none; border-left: 0.5px solid var(--linie);
   padding: max(var(--spalte-oben), calc(var(--rand-oben) + 16px)) 0 calc(var(--rand-unten) + 12px);
   overflow-y: auto;
-  /* Die Spalte ist immer dunkel, also immer die dunklen Farben */
-  color-scheme: dark;
-  --grund: #000000; --leise: #98989F; --linie: #38383A;
-  --akzent-text: #FF8FA6; --akzent-zart: #3A1E25;
 }
 html[data-leiste='links'] .tabs {
   right: auto; left: 0;
-  border-left: none; border-right: 0.5px solid #38383A;
+  border-left: none; border-right: 0.5px solid var(--linie);
+}
+/* Schwarze Kappe hinter Kamera, Uhrzeit und Akku, damit die weiße Schrift lesbar bleibt */
+html[data-unter-statusspalte] .tabs::before {
+  content: ''; position: absolute; top: 6px; left: 8px; right: 8px;
+  height: calc(var(--spalte-oben) - 18px);
+  border-radius: 999px; background: #000000; pointer-events: none;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-unter-statusspalte] .tabs::before { display: none; }
 }
 html[data-leiste] .tabs-innen {
   max-width: none; grid-template-columns: 1fr; align-content: start; gap: 2px;

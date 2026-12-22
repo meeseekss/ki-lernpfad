@@ -176,6 +176,8 @@ test.describe('iPhone Duo', () => {
     let leiste = (await page.locator('nav.tabs').boundingBox())!;
     expect(leiste.width).toBeCloseTo(84, 0);
     expect(leiste.x + leiste.width).toBeCloseTo(466, 0);
+    // Ohne gemeldete Statusspalte schreibt iOS selbst – dann keine Kappe
+    expect(await page.locator('html').getAttribute('data-unter-statusspalte')).toBeNull();
     await page.reload();
     leiste = (await page.locator('nav.tabs').boundingBox())!;
     expect(leiste.width).toBeCloseTo(84, 0);
@@ -201,6 +203,13 @@ test.describe('iPhone Duo', () => {
     const leiste = (await page.locator('nav.tabs').boundingBox())!;
     expect(leiste.width).toBeCloseTo(90, 0);
     expect(leiste.x + leiste.width).toBeCloseTo(466, 0);
+    // Leiste in den App-Farben, schwarze Kappe nur hinter Uhrzeit und Akku
+    const farben = await page.evaluate(() => ({
+      leiste: getComputedStyle(document.querySelector('nav.tabs')!).backgroundColor,
+      kappe: getComputedStyle(document.querySelector('nav.tabs')!, '::before').backgroundColor,
+    }));
+    expect(farben.leiste).not.toBe('rgb(0, 0, 0)');
+    expect(farben.kappe).toBe('rgb(0, 0, 0)');
   });
 
   test('Duo-Modus aufgeklappt hochkant: zweispaltig, Leiste unten, schwarzes Band unter der Statusleiste', async ({ page }) => {
@@ -239,11 +248,11 @@ test.describe('iPhone Duo', () => {
     await page.getByRole('button', { name: 'Platt' }).click();
     await page.setViewportSize({ width: 626, height: 890 });
     expect(await nebeneinander(page, '.partner-karte', '.pflanze-karte')).toBe(true);
-    let leiste = (await page.locator('nav.tabs').boundingBox())!;
+    const leiste = (await page.locator('nav.tabs').boundingBox())!;
     expect(leiste.width).toBeGreaterThan(500);
     await page.setViewportSize({ width: 466, height: 678 });
-    leiste = (await page.locator('nav.tabs').boundingBox())!;
-    expect(leiste.width).toBeCloseTo(84, 0);
+    // Das resize-Ereignis kommt einen Moment nach der Größenänderung
+    await expect.poll(async () => Math.round((await page.locator('nav.tabs').boundingBox())!.width)).toBe(84);
     await expect(page.getByRole('button', { name: 'Platt' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
